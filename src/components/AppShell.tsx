@@ -16,9 +16,9 @@ import {
   Stars,
   Lock,
   Settings,
-  Gamepad2,
 } from "lucide-react";
 import { MandalaBackground } from "./MandalaBackground";
+import { CheckIn } from "./CheckIn";
 import { Toaster } from "./ui/sonner";
 import { cn } from "@/lib/utils";
 import { usePlusVisible } from "@/lib/plus";
@@ -70,7 +70,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { to: "/music", label: "Music", icon: Music },
       { to: "/meditation", label: "Meditation", icon: Flower2 },
-      { to: "/calm", label: "Calm Corner", icon: Gamepad2 },
+      
       { to: "/good-stuff", label: "Good Stuff", icon: Sparkles },
       { to: "/prompts", label: "Guided Prompts", icon: MessageCircleHeart },
       { to: "/it-was-real", label: "It Was Real", icon: HeartHandshake },
@@ -183,6 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
+      <CheckIn />
       <Toaster position="top-center" theme="dark" />
     </div>
   );
