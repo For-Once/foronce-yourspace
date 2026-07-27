@@ -64,7 +64,7 @@ export function CheckIn() {
   return (
     <div className="pointer-events-none fixed bottom-24 right-3 z-40 flex justify-end lg:bottom-8 lg:right-6">
       {open ? (
-        <div className="pointer-events-auto w-64 animate-scale-in rounded-2xl border border-turquoise/30 bg-card/90 p-4 shadow-lg backdrop-blur-xl">
+        <div className="pointer-events-auto relative w-64 animate-scale-in rounded-2xl border border-turquoise/30 bg-card/90 p-4 shadow-lg backdrop-blur-xl">
           <button
             onClick={snooze}
             aria-label="not now"
