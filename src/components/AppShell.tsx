@@ -16,9 +16,9 @@ import {
   Stars,
   Lock,
   Settings,
-  Gamepad2,
 } from "lucide-react";
 import { MandalaBackground } from "./MandalaBackground";
+import { CheckIn } from "./CheckIn";
 import { Toaster } from "./ui/sonner";
 import { cn } from "@/lib/utils";
 import { usePlusVisible } from "@/lib/plus";
@@ -183,6 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
+      <CheckIn />
       <Toaster position="top-center" theme="dark" />
     </div>
   );
