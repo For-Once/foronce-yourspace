@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Play, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,55 +11,124 @@ import { affirm } from "@/lib/affirm";
 export const Route = createFileRoute("/_app/music")({
   head: () => ({
     meta: [
-      { title: "Music — For Once" },
+      { title: "Music for every mood — For Once" },
       {
         name: "description",
         content:
-          "Playlists sorted by feelings, not genres — in English, Hindi and Spanish. Find music for whatever mood you're in right now.",
+          "Playlists sorted by feelings, not genres — happy, sad, dancing, angry, in love, in the world's most-listened languages. For good days and bad ones.",
       },
+      { property: "og:title", content: "Music for every mood — For Once" },
+      {
+        property: "og:description",
+        content:
+          "Happy, sad, joyful, dancing, heartbroken — playlists for whatever you feel, in the languages people listen to most.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: MusicPage,
 });
 
+type VibeKey =
+  | "sad"
+  | "calm"
+  | "angry"
+  | "happy"
+  | "dance"
+  | "love"
+  | "nostalgic"
+  | "focus";
+
+interface Vibe {
+  key: VibeKey;
+  label: string;
+  emoji: string;
+  blurb: string;
+}
+
+// Every kind of day gets a shelf — not just the hard ones.
+const VIBES: Vibe[] = [
+  { key: "happy", label: "Happy", emoji: "☀️", blurb: "for when it's actually a good day" },
+  { key: "dance", label: "Dance it out", emoji: "🪩", blurb: "room-spinning, floor-shaking energy" },
+  { key: "love", label: "In love / in feelings", emoji: "💌", blurb: "soft, warm, a little dizzy" },
+  { key: "calm", label: "Calm", emoji: "🌙", blurb: "slow breathing, low lights" },
+  { key: "sad", label: "Sad", emoji: "🌧️", blurb: "let it come out" },
+  { key: "angry", label: "Angry", emoji: "🔥", blurb: "loud, so you don't have to be" },
+  { key: "nostalgic", label: "Nostalgic", emoji: "📼", blurb: "songs that smell like an old year" },
+  { key: "focus", label: "Focus", emoji: "📖", blurb: "quiet company while you work" },
+];
+
 interface Feeling {
   title: string;
-  tone: "hard" | "good";
+  vibe: VibeKey;
   query: string;
 }
 
 const FEELINGS: Feeling[] = [
-  { title: "I want to cry but can't", tone: "hard", query: "emotional sad cry" },
-  { title: "I feel numb and empty", tone: "hard", query: "numb melancholy quiet" },
-  { title: "I'm angry and I don't know why", tone: "hard", query: "angry intense release" },
-  { title: "I just need something calm", tone: "hard", query: "calm soft soothing" },
-  { title: "I want to feel everything", tone: "good", query: "emotional uplifting" },
-  { title: "I want to dance alone in my room", tone: "good", query: "dance feel good" },
-  { title: "I feel okay and I want to stay here", tone: "good", query: "chill cozy mellow" },
-  { title: "I want to feel hopeful", tone: "good", query: "hopeful uplifting" },
-  { title: "I'm happy and I want to celebrate quietly", tone: "good", query: "happy celebrate" },
+  // happy
+  { title: "I'm happy and I want to stay here", vibe: "happy", query: "happy feel good" },
+  { title: "Something good finally happened", vibe: "happy", query: "celebration uplifting" },
+  { title: "I want to feel hopeful again", vibe: "happy", query: "hopeful uplifting" },
+  { title: "Sunny morning, windows open", vibe: "happy", query: "sunny morning cheerful" },
+  // dance
+  { title: "I want to dance alone in my room", vibe: "dance", query: "dance party" },
+  { title: "Everything is loud and I love it", vibe: "dance", query: "high energy club hits" },
+  { title: "Getting ready, feeling like that", vibe: "dance", query: "getting ready hype" },
+  { title: "Joyful, silly, no thoughts", vibe: "dance", query: "fun upbeat joyful" },
+  // love
+  { title: "I like someone a stupid amount", vibe: "love", query: "romantic love songs" },
+  { title: "Slow songs for slow evenings", vibe: "love", query: "slow romantic acoustic" },
+  { title: "I miss them", vibe: "love", query: "longing love ballad" },
+  { title: "Heartbreak, but make it pretty", vibe: "love", query: "heartbreak breakup ballad" },
+  // calm
+  { title: "I just need something calm", vibe: "calm", query: "calm soft soothing" },
+  { title: "Can't sleep", vibe: "calm", query: "sleep ambient night" },
+  { title: "Rain outside, tea inside", vibe: "calm", query: "cozy lofi rainy" },
+  { title: "I feel okay and I want to stay here", vibe: "calm", query: "chill mellow" },
+  // sad
+  { title: "I want to cry but can't", vibe: "sad", query: "emotional sad cry" },
+  { title: "I feel numb and empty", vibe: "sad", query: "numb melancholy quiet" },
+  { title: "Nobody knows how heavy today is", vibe: "sad", query: "lonely sad piano" },
+  { title: "I want to feel everything at once", vibe: "sad", query: "cathartic emotional" },
+  // angry
+  { title: "I'm angry and I don't know why", vibe: "angry", query: "angry intense release" },
+  { title: "I want to scream in the car", vibe: "angry", query: "scream rock anthems" },
+  { title: "Rage, but productive", vibe: "angry", query: "workout aggressive hype" },
+  { title: "I'm done being nice about it", vibe: "angry", query: "confident attitude" },
+  // nostalgic
+  { title: "Take me back to being a kid", vibe: "nostalgic", query: "throwback childhood hits" },
+  { title: "Old songs from home", vibe: "nostalgic", query: "classic golden oldies" },
+  { title: "That one summer", vibe: "nostalgic", query: "nostalgic summer throwback" },
+  { title: "Songs I loved before everything changed", vibe: "nostalgic", query: "retro hits" },
+  // focus
+  { title: "I need to study without spiralling", vibe: "focus", query: "study focus instrumental" },
+  { title: "Long night, lots to finish", vibe: "focus", query: "late night lofi beats" },
+  { title: "Quiet background, no words", vibe: "focus", query: "instrumental ambient" },
+  { title: "Getting things done, gently", vibe: "focus", query: "soft indie focus" },
 ];
 
 type Language = { key: string; label: string; term: string };
 
+// Ordered roughly by how many people listen in them worldwide.
 const LANGUAGES: Language[] = [
   { key: "english", label: "English", term: "english" },
+  { key: "spanish", label: "Spanish", term: "spanish latino reggaeton" },
   { key: "hindi", label: "Hindi", term: "hindi bollywood" },
-  { key: "telugu", label: "Telugu", term: "telugu tollywood" },
-  { key: "tamil", label: "Tamil", term: "tamil kollywood" },
-  { key: "punjabi", label: "Punjabi", term: "punjabi" },
-  { key: "malayalam", label: "Malayalam", term: "malayalam" },
-  { key: "kannada", label: "Kannada", term: "kannada" },
-  { key: "bengali", label: "Bengali", term: "bengali" },
-  { key: "marathi", label: "Marathi", term: "marathi" },
-  { key: "kpop", label: "K-Pop", term: "k-pop korean" },
-  { key: "jpop", label: "J-Pop", term: "j-pop japanese" },
-  { key: "cpop", label: "C-Pop", term: "c-pop mandarin chinese" },
-  { key: "spanish", label: "Spanish", term: "spanish latino" },
-  { key: "italian", label: "Italian", term: "italian" },
-  { key: "french", label: "French", term: "french" },
-  { key: "korean", label: "Korean", term: "korean ballad" },
+  { key: "kpop", label: "Korean / K-Pop", term: "k-pop korean" },
+  { key: "portuguese", label: "Portuguese", term: "portuguese brasil brazilian" },
   { key: "arabic", label: "Arabic", term: "arabic" },
+  { key: "punjabi", label: "Punjabi", term: "punjabi" },
+  { key: "tamil", label: "Tamil", term: "tamil kollywood" },
+  { key: "telugu", label: "Telugu", term: "telugu tollywood" },
+  { key: "jpop", label: "Japanese", term: "j-pop japanese" },
+  { key: "indonesian", label: "Indonesian", term: "indonesian lagu" },
+  { key: "french", label: "French", term: "french francais" },
+  { key: "german", label: "German", term: "german deutsch" },
+  { key: "turkish", label: "Turkish", term: "turkish turkce" },
+  { key: "malayalam", label: "Malayalam", term: "malayalam" },
+  { key: "bengali", label: "Bengali", term: "bengali" },
+  { key: "afrobeats", label: "Afrobeats", term: "afrobeats nigerian" },
   { key: "global", label: "Global", term: "global top hits world" },
 ];
 
@@ -73,7 +142,7 @@ function MusicPage() {
     <div>
       <PageHeader
         title="Music"
-        subtitle="Sorted by feelings, not genres — and now in three languages. Pick your language, then your mood."
+        subtitle="Sorted by feelings, not genres. Happy days, heavy days, dancing-at-2am days — pick your language, then your vibe."
       />
       <Tabs defaultValue="english">
         <TabsList className="mb-6 flex h-auto w-full flex-wrap justify-start gap-1 bg-card/40 p-1">
@@ -100,29 +169,69 @@ function MusicPage() {
 }
 
 function LanguageSection({ lang }: { lang: Language }) {
+  const [active, setActive] = useState<VibeKey | "all">("all");
+  const shown = useMemo(
+    () => (active === "all" ? VIBES : VIBES.filter((v) => v.key === active)),
+    [active],
+  );
+
   return (
     <div className="space-y-8">
-      <Whisper>{lang.label} songs for every feeling. Tap one and let it play.</Whisper>
-      <section>
-        <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-lavender/80">
-          Hard feelings
-        </h2>
-        <Grid lang={lang} tone="hard" />
-      </section>
-      <section>
-        <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-gold/80">
-          Good feelings
-        </h2>
-        <Grid lang={lang} tone="good" />
-      </section>
+      <Whisper>{lang.label} songs for every kind of day. Tap one and let it play.</Whisper>
+
+      <div className="flex flex-wrap gap-2">
+        <VibeChip label="every vibe" active={active === "all"} onClick={() => setActive("all")} />
+        {VIBES.map((v) => (
+          <VibeChip
+            key={v.key}
+            label={`${v.emoji} ${v.label}`}
+            active={active === v.key}
+            onClick={() => setActive(v.key)}
+          />
+        ))}
+      </div>
+
+      {shown.map((v) => (
+        <section key={v.key}>
+          <h2 className="text-sm font-medium uppercase tracking-wide text-cream/90">
+            {v.emoji} {v.label}
+          </h2>
+          <p className="mb-3 text-xs text-muted-foreground">{v.blurb}</p>
+          <Grid lang={lang} vibe={v.key} />
+        </section>
+      ))}
     </div>
   );
 }
 
-function Grid({ lang, tone }: { lang: Language; tone: "hard" | "good" }) {
+function VibeChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
+        active
+          ? "border-turquoise/60 bg-turquoise/15 text-turquoise"
+          : "border-border bg-card/40 text-muted-foreground hover:text-cream"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function Grid({ lang, vibe }: { lang: Language; vibe: VibeKey }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {FEELINGS.filter((f) => f.tone === tone).map((f) => (
+      {FEELINGS.filter((f) => f.vibe === vibe).map((f) => (
         <a
           key={f.title}
           href={playlistUrl(lang, f)}
@@ -139,6 +248,7 @@ function Grid({ lang, tone }: { lang: Language; tone: "hard" | "good" }) {
     </div>
   );
 }
+
 
 function Suggest() {
   const [text, setText] = useState("");
